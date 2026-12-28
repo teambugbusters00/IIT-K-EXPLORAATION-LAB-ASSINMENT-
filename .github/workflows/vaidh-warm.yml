@@ -1,0 +1,28 @@
+name: VAIDH temporary health checks
+on:
+  push:
+    branches: [render-warm-window]
+    paths: ['.github/workflows/vaidh-warm.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: vaidh-warm-window
+  cancel-in-progress: true
+jobs:
+  warm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 65
+    steps:
+      - name: Warm three free services for one hour only
+        shell: bash
+        run: |
+          for i in $(seq 1 12); do
+            echo "Health check $i of 12 at $(date -u)"
+            for url in https://vaidh-core-vijay.onrender.com/healthz https://vaidh-retrieval-vijay.onrender.com/health https://vaidh-meeting-vijay.onrender.com/health; do
+              (curl --silent --show-error --output /dev/null --max-time 40 --write-out '%{http_code} %{url_effective}\n' "$url" || true) &
+            done
+            wait
+            if [ "$i" -lt 12 ]; then sleep 300; fi
+          done
+          echo "Temporary health-check window completed."
