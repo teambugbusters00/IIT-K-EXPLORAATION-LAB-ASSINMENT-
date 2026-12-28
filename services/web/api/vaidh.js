@@ -1,3 +1,4 @@
+import {adaptiveRoute} from "../lib/adaptive.js";
 import {authBase,verifiedMatter} from "../lib/identity.js";
 import {normalizeEmail,strongPassword} from "../lib/policy.js";
 function endpoint(base){const u=new URL(base);if(u.protocol!=="https:"||!u.hostname.endsWith(".onrender.com")||u.pathname!=="/"||u.search||u.hash||u.username||u.password)throw Error("Invalid service");return u.origin}
@@ -15,7 +16,7 @@ export function route(action,m,b){
  if(action==="minutes"&&m==="matter-a")return {path:pre+"/meeting-minutes",body:{}};
  if(action==="coverage")return {path:"/v1/coverage",retrieval:true};
  if(action==="source"&&id(b.id))return {path:"/v1/source/"+encodeURIComponent(b.id),retrieval:true};
- if(["search","answer","graph","rerank-word","rerank-char"].includes(action)&&typeof b.query==="string"&&b.query.trim()&&b.query.length<=2000&&["sparse","dense","hybrid"].includes(b.method)&&Number.isInteger(b.k)&&b.k>=1&&b.k<=20)return {path:"/v1/"+({"rerank-word":"rerank/word_only","rerank-char":"rerank/word_char"}[action]||action),retrieval:true,body:{query:b.query,method:b.method,k:b.k,filters:filters(b)}};
+ if(["search","answer","graph","rerank-word","rerank-char"].includes(action)&&typeof b.query==="string"&&b.query.trim()&&b.query.length<=2000&&["sparse","dense","hybrid","adaptive"].includes(b.method)&&Number.isInteger(b.k)&&b.k>=1&&b.k<=20){const selected=b.method==="adaptive"?adaptiveRoute(b.query,action):null;return {path:selected?.path||"/v1/"+({"rerank-word":"rerank/word_only","rerank-char":"rerank/word_char"}[action]||action),retrieval:true,body:{query:b.query,method:selected?.method||b.method,k:b.k,filters:filters(b)},adaptive:selected}}
  throw Error("Invalid action");
 }
 export default async function handler(req,res){return handle(req,res,verifiedMatter)}
@@ -51,6 +52,6 @@ export async function handle(req,res,verify){
  const response=await fetch(endpoint(base)+r.path,{method:r.body?"POST":"GET",headers,body:r.body?JSON.stringify(r.body):undefined,redirect:"error",signal:AbortSignal.timeout(55000)});
  if(!response.ok)return send(response.status>=500?503:response.status,{error:response.status>=500?"Upstream unavailable":"Source or operation unavailable for this workspace"});
  if(r.binary){const mime=response.headers.get("content-type")?.split(";")[0];if(!["image/png","application/pdf"].includes(mime))throw Error();res.setHeader("Content-Type",mime);res.end(Buffer.from(await response.arrayBuffer()));return}
- return send(200,await response.json());
+ const payload=await response.json();if(r.adaptive)return send(200,{...payload,adaptive:{requested:"adaptive",...r.adaptive,graph_added:typeof payload.graph_added==="number"?payload.graph_added:null}});return send(200,payload);
  }catch{return send(503,{error:"Service unavailable. Retry later; no substitute data is shown."})}
 }
