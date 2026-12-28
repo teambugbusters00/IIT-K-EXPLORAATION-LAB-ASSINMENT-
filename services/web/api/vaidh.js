@@ -34,7 +34,7 @@ export async function handle(req,res,verify){
  try{
  const origin=req.headers.origin;if(!origin)return send(403,{error:"Request origin denied"});
  const upstream=await fetch(authBase()+"/sign-up/email",{method:"POST",headers:{"Content-Type":"application/json","Origin":origin},body:JSON.stringify({email,password:b.password,name:email.split("@")[0]}),redirect:"error",signal:AbortSignal.timeout(15000)});
- if(!upstream.ok)return send(upstream.status===429?429:400,{error:"Registration unavailable. If already registered, sign in or verify your email."});
+ if(!upstream.ok){const payload=await upstream.json().catch(()=>({}));const code=typeof payload.code==="string"?payload.code:"";const messages={USER_ALREADY_EXISTS:"An account already exists. Select Sign in or Verify email.",USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL:"An account already exists. Select Sign in or Verify email.",INVALID_EMAIL:"Enter a valid email address.",PASSWORD_TOO_SHORT:"Password does not meet the secure password requirement.",PASSWORD_TOO_LONG:"Password exceeds the maximum length.",EMAIL_PASSWORD_DISABLED:"Email registration is disabled in the authentication provider.",TOO_MANY_REQUESTS:"Too many attempts. Please wait before trying again.",INVALID_ORIGIN:"Registration origin is not authorized."};return send(upstream.status===429?429:upstream.status>=500?503:400,{error:messages[code]||(upstream.status>=500?"Email registration service is temporarily unavailable.":"Registration rejected. Check the email and password, or verify an existing account.")})}
  return send(200,{verificationRequired:true});
  }catch{return send(503,{error:"Registration service unavailable. Retry later."})}
  }
