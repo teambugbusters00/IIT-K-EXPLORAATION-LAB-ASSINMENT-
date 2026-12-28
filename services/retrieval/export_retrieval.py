@@ -40,7 +40,7 @@ def export(engine, model_dir, bundle):
         db.commit();db.close()
         np.save(bundle/'embeddings.npy',engine.emb,allow_pickle=False)
         manifest={'format':1,'scope':'public_legal_only','coverage':engine.coverage,
-                  'stop':sorted(STOP),'model_hashes':{n:sha_file(Path(model_dir)/n) for n in ('model.onnx','tokenizer.json')},
+                  'stop':sorted(STOP),'graph':engine._build_graph(),'model_hashes':{n:sha_file(Path(model_dir)/n) for n in ('model.onnx','tokenizer.json')},
                   'bundle_hashes':{n:sha_file(bundle/n) for n in ('index.sqlite','embeddings.npy')}}
         (bundle/'manifest.json').write_text(json.dumps(manifest),encoding='utf-8')
     except BaseException:

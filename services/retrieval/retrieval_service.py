@@ -7,6 +7,7 @@ import hmac
 import json
 import re
 import sqlite3
+import shutil
 import threading
 from collections import Counter, defaultdict
 from contextlib import asynccontextmanager
@@ -73,7 +74,15 @@ class Retrieval:
             raise ValueError('Unexpected embedding shape or type')
         self.stop=frozenset(self.manifest['stop'])
         self.encoder=encoder_factory(model_dir)
-        self.lock=threading.Lock()
+        self.lock=threading.RLock()
+        self.rerankers={}
+        if self.manifest.get('rerank_models'):
+            from rank_model import FrozenReranker
+            for model in self.manifest['rerank_models']:
+                if model not in ('word_only','word_char'):raise ValueError('Unknown reranker checkpoint')
+                row=self.db.execute('SELECT config FROM rerank_models WHERE name=?',(model,)).fetchone()
+                if not row:raise ValueError('Missing reranker checkpoint')
+                self.rerankers[model]=FrozenReranker(json.loads(row[0]))
     def _eligible(self,filters):
         clauses=[]; vals=[]
         for key,col,op in [('court','court','='),('document_type','document_type','='),
@@ -122,6 +131,69 @@ class Retrieval:
             for ranking in (self._top(s,eligible,depth),self._top(d,eligible,depth)):
                 for rank,i in enumerate(ranking,1):fused[int(i)]+=1/(60+rank)
             return [self._result(i,fused[i]) for i in sorted(fused,key=lambda i:(-fused[i],i))[:k]]
+    def _tokens(self,text):
+        return [m.group().lower() for m in TOKEN_RE.finditer(text) if m.group().lower() not in self.stop]
+
+    def graph_search(self,query,method,filters,k):
+        graph=self.manifest.get('graph')
+        if not graph:raise ValueError('Source-backed graph not installed')
+        with self.lock:
+            initial=self.search(query,method,filters,max(k,20))
+            paths=[];extra=[];seen=set()
+            matches=set(re.findall(r'(?i)\b(?:sections?|sec\.?|s\.)\s*(7[0-5])\b',query))
+            starting={r['doc_id'] for r in initial}
+            eligible=set(self._eligible(filters or {}).tolist())
+            for edge in graph['edges']:
+                if edge['from'] not in starting:continue
+                if not matches or edge['to'].split('-')[-1] not in matches:continue
+                st_edge=next((x for x in graph['edges'] if x['from']=='statute-contract-extract' and x['to']==edge['to']),None)
+                if not st_edge:continue
+                ev=st_edge['evidence']
+                candidates=[r for r in self.db.execute('SELECT i,start,end FROM passages WHERE doc_id=? ORDER BY i',(ev['doc_id'],)) if r[0] in eligible]
+                allowed=bool(candidates)
+                path={'nodes':[edge['from'],edge['to'],'statute-contract-extract'],
+                      'evidence':[edge['evidence'],ev] if edge is not st_edge else [ev],
+                      'admitted':allowed,'reason':'Shared source meets active filters' if allowed else 'Linked statute has missing court/date or disallowed type; excluded'}
+                paths.append(path)
+                if not allowed:continue
+                start,end=ev['start'],ev['end']
+                best=max(candidates,key=lambda r:max(0,min(end,r[2])-max(start,r[1])))[0]
+                if best not in seen:extra.append(self._result(best,0.04));seen.add(best)
+            if extra:
+                ids={r['passage_id'] for r in extra};results=(extra+[r for r in initial if r['passage_id'] not in ids])[:k]
+            else:results=initial[:k]
+            return {'results':results,'examined_paths':paths,'record_ids':graph['record_ids'],'graph_added':len(extra),
+                    'matching_rule':'exact cited section plus explicit statute name near mention; apply active filters before retrieving'}
+
+    def answer(self,query,results):
+        q=set(self._tokens(query)); evidence=[]; used=set(); limiting=[]
+        for r in results:
+            if r['scope']!='public':continue
+            if r['doc_id'] in used:continue
+            candidates=[]
+            # Sentence-level verbatim extracts; retain exact offsets and never generate legal facts.
+            for m in re.finditer(r'[^.!?\n]+(?:[.!?]+|\n|$)',r['text']):
+                body=m.group().strip(); t=set(self._tokens(body)); n=len(q&t)
+                if len(body)>65 and n>=2:
+                    match_score=n/(max(len(t),1)**0.35)
+                    qualifying=bool(re.search(r'(?i)\b(?:however|unless|except|but|not|only|subject to|cannot|provided that|whereas)\b',body))
+                    candidates.append((match_score,m,body,qualifying))
+            if not candidates:continue
+            def citation(m,body):
+                start=r['start']+m.start()+len(m.group())-len(m.group().lstrip());end=start+len(body)
+                return {'quote':body,'doc_id':r['doc_id'],'title':r['title'],'start':start,'end':end,'citation':f"{r['doc_id']}:{start}:{end}",'pages':r['pages']}
+            _,m,body,_=max(candidates,key=lambda x:x[0]);evidence.append(citation(m,body));used.add(r['doc_id'])
+            opposite=[c for c in candidates if c[3]]
+            if opposite:
+                _,mm,bb,_=max(opposite,key=lambda x:x[0]);limiting.append(citation(mm,bb))
+            if len(evidence)==4:break
+        if not evidence:return {'answer':'Insufficient matching source text. No conclusion; review search filters or rephrase.','citations':[],'limiting_evidence':[],'abstained':True}
+        answer='\n'.join(f'• Source excerpt [{x["citation"]}]: {x["quote"]}' for x in evidence)
+        if limiting:
+            chosen=limiting[0];answer+=f'\n• Potential qualifying or limiting wording [{chosen["citation"]}]: {chosen["quote"]}'
+            if chosen['citation'] not in {x['citation'] for x in evidence}:evidence.append(chosen)
+        return {'answer':answer+'\nThese are historical source excerpts, not a current-law opinion. Limiting-word detection is heuristic; inspect context before relying on a source.','citations':evidence,'limiting_evidence':limiting[:1],'abstained':False}
+
     def source(self,doc_id):
         with self.lock:
             row=self.db.execute('SELECT source FROM documents WHERE doc_id=?',(doc_id,)).fetchone()
@@ -140,9 +212,19 @@ def create_app():
         key=os.environ.get('VAIDH_RETRIEVAL_KEY','')
         if len(key)<32: raise RuntimeError('VAIDH_RETRIEVAL_KEY must contain at least 32 characters')
         app.state.key=key
-        app.state.retrieval=Retrieval(os.environ['VAIDH_RETRIEVAL_BUNDLE'],os.environ['VAIDH_DENSE_MODEL'])
-        yield
-        app.state.retrieval.db.close()
+        restored=None
+        try:
+            bundle=os.environ.get('VAIDH_RETRIEVAL_BUNDLE')
+            if not bundle:
+                from bundle_bootstrap import restore
+                restored=restore()
+                bundle=restored
+            model=os.environ.get('VAIDH_DENSE_MODEL') or Path(__file__).parent/'assets'
+            app.state.retrieval=Retrieval(bundle,model)
+            yield
+        finally:
+            if hasattr(app.state,'retrieval'):app.state.retrieval.db.close()
+            if restored:shutil.rmtree(restored,ignore_errors=True)
     app=FastAPI(lifespan=life,docs_url=None,redoc_url=None,openapi_url=None)
     def authenticate(auth):
         if not auth or not hmac.compare_digest(auth.encode(),('Bearer '+app.state.key).encode()):
@@ -150,13 +232,34 @@ def create_app():
     @app.get('/health')
     def health():
         return {'status':'ready'}
-    @app.post('/v1/search')
-    def search(request:SearchRequest,authorization:str|None=Header(default=None)):
+    def check_search(request,authorization):
         authenticate(authorization)
         if request.method not in ('sparse','dense','hybrid'):raise HTTPException(400,'Unknown search method')
         if set(request.filters)-{'court','document_type','decision_date_from','decision_date_to'}:
             raise HTTPException(400,'Unknown filter')
+    @app.post('/v1/search')
+    def search(request:SearchRequest,authorization:str|None=Header(default=None)):
+        check_search(request,authorization)
         return {'results':app.state.retrieval.search(request.query,request.method,request.filters,request.k)}
+    @app.post('/v1/rerank/{model}')
+    def rerank(model:str,request:SearchRequest,authorization:str|None=Header(default=None)):
+        check_search(request,authorization)
+        e=app.state.retrieval
+        if model not in e.rerankers:raise HTTPException(503,'Requested trained reranker unavailable')
+        rows=e.search(request.query,'hybrid',request.filters,20)
+        return {'results':e.rerankers[model].rank(request.query,rows)[:request.k],
+                'configuration':model,'candidate_pool':len(rows),
+                'annotation_status':'Proposed labels; independent student review pending'}
+    @app.post('/v1/answer')
+    def answer(request:SearchRequest,authorization:str|None=Header(default=None)):
+        check_search(request,authorization)
+        e=app.state.retrieval;rows=e.search(request.query,request.method,request.filters,request.k)
+        return {'results':rows,**e.answer(request.query,rows)}
+    @app.post('/v1/graph')
+    def graph(request:SearchRequest,authorization:str|None=Header(default=None)):
+        check_search(request,authorization)
+        try:return app.state.retrieval.graph_search(request.query,request.method,request.filters,request.k)
+        except ValueError:raise HTTPException(503,'Source-backed graph not installed')
     @app.get('/v1/coverage')
     def coverage(authorization:str|None=Header(default=None)):
         authenticate(authorization)
