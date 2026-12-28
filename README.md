@@ -71,7 +71,7 @@ sequenceDiagram
   R->>R: Retrieve, rerank and select exact source passages
   R-->>GW: Ranked evidence and citations
   GW-->>UI: Results plus adaptive decision (if selected)
-  UI-->>User: Supporting and limiting evidence; review if uncertain
+  UI-->>User: Supporting and limiting evidence - review if uncertain
 ```
 
 ## Document, review and privacy workflow
