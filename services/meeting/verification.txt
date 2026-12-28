@@ -1,0 +1,7 @@
+Local verification, Python 3.12, ONNX Runtime 1.32.0, tokenizers 0.22.2, single thread.
+Actual trained pretrained adapter checkpoint, converted to safe NumPy arrays.
+All five numeric tensors exactly equal to original checkpoint; three synthetic input rows matched original model's roles and confidence within 1e-5.
+64 distinct maximum-token paired inputs: 3.918 s, 197.5 MiB peak process RSS (not a Render measurement).
+6 HTTP checks passed (health, unauthorized rejection, valid inference, empty rejection, excessive batch rejection, 64-span stress).
+Actual synthetic role predictions: ACTION_ITEM confidence 0.9979865550994873; DEADLINE confidence 0.6696287393569946.
+No deployment performed. Render runtime hardware and memory must be verified after deployment.
