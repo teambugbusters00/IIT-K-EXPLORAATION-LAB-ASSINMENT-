@@ -1,0 +1,5 @@
+numpy>=1.26,<3
+onnxruntime>=1.20,<2
+tokenizers==0.22.2
+fastapi>=0.115,<1
+uvicorn>=0.32,<1
