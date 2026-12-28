@@ -1,1 +1,16 @@
-{"name": "vaidh-web", "version": "1.0.0", "private": true, "type": "module", "scripts": {"test": "node --test test.mjs", "start": "node local.mjs", "build": "node --check api/vaidh.js && node --check lib/account.js && node --check public/app.js"}}
+{
+  "name": "vaidh-web",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test test.mjs",
+    "start": "node local.mjs",
+    "build": "node --check api/vaidh.js && node --check lib/identity.js && node --check lib/policy.js && node --check public/app.js && esbuild public/app.js --bundle --platform=browser --format=esm --outfile=public/bundle.js"
+  },
+  "dependencies": {
+    "@neon/auth": "0.10.0",
+    "jose": "^6.0.0",
+    "esbuild": "^0.25.0"
+  }
+}
