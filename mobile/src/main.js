@@ -1,14 +1,8 @@
 import { Browser } from '@capacitor/browser';
 import { Capacitor } from '@capacitor/core';
 import './style.css';
-document.querySelector('#app').innerHTML = `<main><div class="eyebrow">VAIDH / EVIDENCE WORKSPACE</div><h1>Legal research,<br>with the source.</h1><p>A local companion for the Python VAIDH assessment. Open the running local workspace on a trusted computer. No client documents are stored or uploaded by this shell.</p><label for="url">Local workspace address</label><input id="url" type="url" value="http://127.0.0.1:8501" placeholder="http://192.168.1.10:8501"><button id="launch">Open workspace</button><p id="notice" role="status"></p><footer>On Android, launch Python on your trusted LAN computer and enter its LAN address. Do not expose this demo to the public Internet. Local backend is required.</footer></main>`;
-const privateHost = h => h==='localhost'||h==='127.0.0.1'|| /^10\.\d+\.\d+\.\d+$/.test(h)||/^192\.168\.\d+\.\d+$/.test(h)||/^172\.(1[6-9]|2\d|3[01])\.\d+\.\d+$/.test(h);
-document.querySelector('#launch').addEventListener('click', async()=>{
- const notice=document.querySelector('#notice');
- try{
-  const url=new URL(document.querySelector('#url').value.trim());
-  if(!['http:','https:'].includes(url.protocol)||!privateHost(url.hostname)||url.username||url.password)throw new Error('Enter a local/private-network HTTP(S) address.');
-  notice.textContent='Opening your local workspace…';
-  if(Capacitor.isNativePlatform())await Browser.open({url:url.href});else window.location.assign(url.href);
- }catch(e){notice.textContent=e.message}
-});
+const WORKSPACE = 'https://vaidh-legal-workbench.vercel.app/';
+document.querySelector('#app').innerHTML = `<main><section class="head"><div class="brand"><span class="seal" aria-hidden="true">⚖</span><span>VAIDH <small>LEGAL WORKBENCH</small></span></div><span class="online">● LIVE WORKSPACE</span></section><section class="card"><p class="eyebrow">IMMUTABLE EVIDENCE • SOURCE GROUNDED</p><h1>Legal research,<br>with the source.</h1><p>Open your verified, matter-scoped workspace. View documents, research authorities, inspect source-linked evidence and review meeting minutes.</p><div class="features"><span>▤ Document desk</span><span>⌕ Legal research</span><span>⌘ Evidence map</span><span>✓ Human review</span></div><button id="launch" type="button">Open live workspace <span aria-hidden="true">↗</span></button><p id="notice" role="status" aria-live="polite">Sign in using your existing VAIDH email and password.</p><a id="browser-link" href="${WORKSPACE}" target="_blank" rel="noopener noreferrer">Open in browser instead</a></section><footer>Privacy-first companion. No credentials, source files, or access tokens are stored in the native shell. Connection to the live service is required.</footer></main>`;
+const launch=document.querySelector('#launch'), notice=document.querySelector('#notice');
+launch.addEventListener('click',async()=>{launch.disabled=true;notice.textContent='Opening secure workspace…';try{if(Capacitor.isNativePlatform()){await Browser.open({url:WORKSPACE,toolbarColor:'#152134'});notice.textContent='Workspace opened in your browser.'}else{window.location.assign(WORKSPACE)}}catch{notice.textContent='Could not launch the workspace. Try the browser link below.'}finally{launch.disabled=false}});
+if(Capacitor.isNativePlatform()) Browser.addListener('browserFinished',()=>{notice.textContent='Workspace closed. Open it again whenever you need it.'}).catch(()=>{});
