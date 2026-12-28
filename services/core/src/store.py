@@ -60,22 +60,32 @@ class LocalStore:
 class NeonStore:
     """Schema-isolated, authenticated encrypted source blobs. URL has mandatory verified TLS."""
     def __init__(self,url,key,*,local_test=False):
-        import psycopg
-        self.psycopg=psycopg; self.url=url
+        self.url=url
         if not re.fullmatch(r"[0-9a-fA-F]{64}",key): raise ValueError("VAIDH_BLOB_KEY must be 32-byte hex")
         self.aead=AESGCM(bytes.fromhex(key))
         if not local_test:
-            parsed=urlparse(url)
-            if parsed.scheme not in {"postgres","postgresql"} or not parsed.hostname or not parsed.hostname.endswith(".neon.tech"):
-                raise ValueError("Expected Neon postgres URL")
-            if parse_qs(parsed.query).get("sslmode",[""])[0]!="verify-full":
-                raise ValueError("Neon URL requires sslmode=verify-full")
+            from .neon_http import validate_neon_url
+            validate_neon_url(url)
+        self.transport=os.environ.get("VAIDH_NEON_TRANSPORT", "http" if os.environ.get("VAIDH_DATA_BACKEND")=="neon" else "tcp")
+        if self.transport not in {"http","tcp"}: raise ValueError("Invalid Neon transport")
+        if local_test: self.transport="tcp"
+        if self.transport=="http":
+            from .neon_http import NeonHTTP
+            self.http=NeonHTTP(url)
+        else:
+            import psycopg
+            self.psycopg=psycopg
         self.conn_opts={"connect_timeout":8}
     @contextmanager
     def con(self):
-        with self.psycopg.connect(self.url,**self.conn_opts) as c:
-            yield c
+        if self.transport=="http":
+            # Neon HTTP runtime statements are each atomic; no multi-statement transaction implied.
+            yield self.http
+        else:
+            with self.psycopg.connect(self.url,**self.conn_opts) as c:
+                yield c
     def migrate(self):
+        if self.transport!="tcp": raise SourceError("Migration requires explicit TCP operator transport")
         with self.con() as c:
             c.execute((Path(__file__).parent.parent/"migration.sql").read_text())
     def health(self):
