@@ -1,0 +1,6 @@
+__pycache__/
+assets/model.onnx
+assets/tokenizer.json
+.env
+*.log
+assets/meeting_head.npz
