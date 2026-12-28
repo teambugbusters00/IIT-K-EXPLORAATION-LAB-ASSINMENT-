@@ -1,3 +1,0 @@
--r requirements.txt
-onnxruntime>=1.18
-tokenizers==0.22.2
