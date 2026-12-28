@@ -51,7 +51,7 @@ class Claim(BaseModel):
     missing:bool=False
     outdated:bool=False
 
-def create_app(store=None,tokens=None,reviews=None):
+def create_app(store=None,tokens=None,reviews=None,meeting_predict=None):
     @asynccontextmanager
     async def lifespan(app):
         app.state.tokens=tokens if tokens is not None else parse_tokens(os.environ.get("VAIDH_TOKEN_SCOPES"))
@@ -162,6 +162,18 @@ def create_app(store=None,tokens=None,reviews=None):
     def ack_review(review_id:str,request:Request,matter=Depends(matter_only)):
         request.app.state.reviews.acknowledge(matter,review_id)
         return {"status":"reviewed"}
+    @app.get("/v1/{matter}/meeting-spans")
+    def meeting_spans(request:Request,matter=Depends(matter_only)):
+        if matter!="matter-a": raise HTTPException(404,"Meeting unavailable")
+        from src.meeting_runtime import get_spans
+        return get_spans(request.app.state.store)
+    @app.post("/v1/{matter}/meeting-minutes")
+    def meeting_minutes(request:Request,matter=Depends(matter_only)):
+        if matter!="matter-a": raise HTTPException(404,"Meeting unavailable")
+        from src.meeting_runtime import get_spans,predict_minutes
+        data=get_spans(request.app.state.store)
+        return predict_minutes(data,meeting_predict) if meeting_predict else predict_minutes(data)
+
     @app.get("/v1/{matter}/diagnostics")
     def diagnostics(matter=Depends(matter_only),d=Depends(docs)):
         return d.simulate_failure()

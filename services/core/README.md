@@ -44,3 +44,12 @@ Version-bearing IDs, e.g. `matter-a-response@v1`, remain immutable after v2 sele
 DATA_ROOT=/absolute/path/to/Applied_AI_Student_Pack python -m unittest discover -s tests -v
 ```
 Local integration suite exercises original data; no fixture/mock corpus. Database migration and cloud connectivity must be tested separately on an authorized dedicated Neon instance. No mock cloud success claims.
+
+## Private meeting integration
+After seeding the runtime corpus, import the exact Client A span boundaries and surrounding context from the local pack:
+```sh
+python manage.py seed-meeting-spans --data-root /absolute/path/Applied_AI_Student_Pack
+```
+This inserts an additional immutable AES-GCM encrypted blob scoped to matter-a, path `derived/matter-a-meeting-spans-v1.json`; no DB migration is necessary. The export function strips all labels, split and annotation-origin fields, and checks exact source offsets, source SHA-256, and context against the original transcript. No derived data is included with code. The existing raw file route cannot access this derived path. The operator can alternatively insert the export using the existing schema and identical AAD envelope; use `src.meeting_runtime.export_spans(LocalStore(root))` for the bytes. Only actual matter-A source spans are included, not all evaluation or training data.
+
+Set server-only `VAIDH_MEETING_URL` to the exact HTTPS Render service origin (no path) and `VAIDH_MEETING_KEY` to the meeting inference service key (minimum 32 characters). The request sends only text and surrounding context in batches of at most 16; no raw metadata, labels, or auth token are sent to browser. POST /v1/matter-a/meeting-minutes uses the pretrained classifier's actual returned roles, validates cardinality/roles/confidence and builds source-grounded minutes. GET /v1/matter-a/meeting-spans exposes unlabeled span text/context and offsets to matter-A authenticated callers only. Neither route is available to matter B or public tokens. No minutes are persisted. Failed inference returns an error, never placeholder roles.
