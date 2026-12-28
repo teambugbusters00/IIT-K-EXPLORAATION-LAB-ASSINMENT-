@@ -1,5 +1,119 @@
 # VAIDH — source-grounded legal research workspace
 
+## ⚠️ LIVE HOSTING — WAKE THE FREE RENDER APIs FIRST
+
+The web frontend is deployed on **Vercel**, with three **Render free-tier** Python APIs and **Neon PostgreSQL + Auth**. Free services may sleep when idle. If the app is slow or an API times out, click each health endpoint below and wait until it returns `ok` or `ready`, then try the app again.
+
+1. **[CLICK TO WAKE CORE API](https://vaidh-core-vijay.onrender.com/healthz)** — OCR/document evidence, claims, scoped Neon access.
+2. **[CLICK TO WAKE RETRIEVAL API](https://vaidh-retrieval-vijay.onrender.com/health)** — BM25, pretrained MiniLM, hybrid, graph and reranking.
+3. **[CLICK TO WAKE MEETING API](https://vaidh-meeting-vijay.onrender.com/health)** — actual trained semantic-role adapter.
+
+Health endpoints expose readiness only, never private case content. If a health response is pending, give the free service time to wake and retry once.
+
+# 📱 APP DOWNLOAD — YOU CAN TRY IT
+
+**[⬇ DOWNLOAD VAIDH ANDROID DEBUG APK](https://raw.githubusercontent.com/teambugbusters00/IIT-K-EXPLORAATION-LAB-ASSINMENT-/vaidh-android-download/VAIDH-Android-debug.apk)**
+
+[Android source and build instructions](https://github.com/teambugbusters00/IIT-K-EXPLORAATION-LAB-ASSINMENT-/tree/vaidh-capacitor-live) · [Successful GitHub Actions build](https://github.com/teambugbusters00/IIT-K-EXPLORAATION-LAB-ASSINMENT-/actions/runs/52347382370)
+
+The downloaded APK is the actual verified debug build (SHA-256: `609793c9ef5b7ca73487f219801c54a14c1cd746dd63b24e38b97a5c127e5efc`). The durable binary is stored on the separate distribution branch, not a short-lived Actions artifact. Install only if you trust the source. Physical-device testing has not been independently completed; this is not a Play Store release. It opens the real production site in a browser-managed Android tab. Web releases appear on the next launch or refresh without reinstalling; native changes require a new APK. No separate native OTA updater is claimed.
+
+# 🌐 WEB APP — YOU CAN TRY IT
+
+**[OPEN LIVE VAIDH WEB APP](https://vaidh-legal-workbench.vercel.app)**
+
+Sign up with email and a strong password, verify email, then sign in. Public signup does not grant access to private client matters; only an authorized verified account can retrieve that matter's records. No confidential dataset, credentials, or reviewer documents are published in this repository. The required offline assignment implementation below remains usable without an account or paid API using the original supplied pack.
+
+## System architecture
+
+```mermaid
+flowchart LR
+  U[Reviewer or authorized user] --> W[Vercel mobile-first web UI]
+  A[Capacitor Android launcher] --> W
+  W --> N[Neon Auth: verified email]
+  W --> G[Vercel API gateway]
+  N --> G
+  G --> C[Render Core API]
+  G --> R[Render Retrieval API]
+  C --> M[Render Meeting API]
+  C --> DB[(Neon encrypted runtime data)]
+  R --> DB
+  R --> B[BM25 sparse]
+  R --> D[MiniLM dense]
+  B --> H[Hybrid reciprocal rank fusion]
+  D --> H
+  H --> P[Provisional trained rerankers]
+  H --> X[Source-backed graph]
+  M --> T[MiniLM role classification adapter]
+  G --> W
+  W --> E[Evidence map, versions, opposing evidence and review]
+```
+
+The hosted application is an optional extension of the CPU-only local assessment. Render services are deliberately separate to keep memory usage within the individual free instance limits. The gateway verifies authentication and matter scope before dispatching an operation. Core and retrieval use restricted encrypted database records; the meeting service receives only authorized transcript spans through server-to-server calls.
+
+## How the legal research flow works
+
+```mermaid
+sequenceDiagram
+  actor User
+  participant UI as Vercel UI
+  participant GW as Authenticated gateway
+  participant R as Retrieval service
+  participant N as Neon
+  User->>UI: Ask a legal question and select retrieval mode
+  UI->>GW: Query, selected mode, filters, verified session
+  GW->>GW: Validate identity and permissions
+  alt Adaptive selected
+    GW->>GW: Choose sparse, dense, hybrid or supported graph route
+  end
+  GW->>R: Scoped request with validated filters
+  R->>N: Read encrypted index at startup as needed
+  R->>R: Retrieve, rerank and select exact source passages
+  R-->>GW: Ranked evidence and citations
+  GW-->>UI: Results plus adaptive decision (if selected)
+  UI-->>User: Supporting and limiting evidence; review if uncertain
+```
+
+## Document, review and privacy workflow
+
+```mermaid
+flowchart TD
+  F[Supplied PDF or authorized document] --> O[Native extraction or OCR]
+  O --> I[SHA-256 duplicate and document version registry]
+  I --> V1[Original version retained]
+  I --> V2[Corrected version retained]
+  V1 --> Q[Check payment claim with exact source]
+  V2 --> Q
+  Q --> S{Source sufficient and current?}
+  S -->|Yes| P[Show attributed party assertion with citation]
+  S -->|No or conflicting| H[Human review or abstention]
+  B[Verified client authorization] --> I
+  B --> Q
+  B --> M[Scoped meeting predictions and minutes]
+```
+
+## Deployment source branches
+
+| Component | Source | Live readiness |
+|---|---|---|
+| Local reproducible app and evaluation | `main` | Run with original supplied pack |
+| Vercel web and authenticated gateway, Adaptive v1 | [render-frontend](https://github.com/teambugbusters00/IIT-K-EXPLORAATION-LAB-ASSINMENT-/tree/render-frontend) | [Web app](https://vaidh-legal-workbench.vercel.app) |
+| Core | [render-core-service](https://github.com/teambugbusters00/IIT-K-EXPLORAATION-LAB-ASSINMENT-/tree/render-core-service) | [Health](https://vaidh-core-vijay.onrender.com/healthz) |
+| Retrieval | [render-retrieval-service](https://github.com/teambugbusters00/IIT-K-EXPLORAATION-LAB-ASSINMENT-/tree/render-retrieval-service) | [Health](https://vaidh-retrieval-vijay.onrender.com/health) |
+| Meeting | [render-meeting-service](https://github.com/teambugbusters00/IIT-K-EXPLORAATION-LAB-ASSINMENT-/tree/render-meeting-service) | [Health](https://vaidh-meeting-vijay.onrender.com/health) |
+| Android launcher / distribution | [Source](https://github.com/teambugbusters00/IIT-K-EXPLORAATION-LAB-ASSINMENT-/tree/vaidh-capacitor-live), [APK](https://raw.githubusercontent.com/teambugbusters00/IIT-K-EXPLORAATION-LAB-ASSINMENT-/vaidh-android-download/VAIDH-Android-debug.apk) | Opens the production web app |
+
+## Features and results
+
+- Document Desk: PDF extraction, English/Hindi OCR, entity extraction, exact original-page citations, duplicate detection and document versioning.
+- Research: 244 records, about 1M words, 6,452 passages. BM25, MiniLM, hybrid and source-backed graph; two provisional trained rerankers. Optional Adaptive mode selects a real backend method using query cues; no measured accuracy/latency gain claimed.
+- Evidence Review: dynamic payment assertions, versions, source-linked evidence, conservative human review. Nine supplied claim checks passed in the local evaluation.
+- Meeting Minutes: twelve semantic roles; trained adapter improved macro-F1 from 0.0743 to 0.7073 on 337 held-out spans. Actual Client A predictions and matter isolation verified previously.
+- Mobile web: evidence map, opposing counsel evidence, visual timeline, review reasons, session-only Audit Replay; no public disclosure of private material.
+- Post-submission health check: frontend, script and all three APIs returned HTTP 200; unauthenticated search/documents/minutes returned 401. The latest Render deployments are live. Authenticated Adaptive end-to-end remains to be exercised on an authorized account.
+- Limitations: 72 AI-proposed relevance labels require human review; provisional reranking scores are not final validated training results. Graph benchmark did not improve; tested partial sorting did not improve speed. All work remains an assessment prototype, not legal advice.
+
+
 Independent Applied AI Developer assessment prototype for Exploration Lab, IIT Kanpur. Not a production legal service or legal advice. The supplied corpus and client exercise are assessment material. A party's claim is not proof of payment.
 
 ## Run locally (CPU, no account or paid API)
@@ -67,11 +181,11 @@ Reset demonstration by closing browser session and removing only the private `re
 - Reranker: 72 *proposed* pairs, 18 questions and 18 whole train families; 14 train / 4 held-out, 56/16 pairs; logistic ranking features and controlled added-character-feature ablation. Hyperparameters selected on held-out MRR@5; frozen models evaluated on identical retrieved top-20 pools. Student verification **required** before final training.
 - Claims: dynamic extraction from exact evidence; attribution and date/amount checks, missing dates remain missing, no claim of real-world payment. A/B scope checked before read or cache; old version remains readable with newer-version notice.
 - Meeting role model: pretrained MiniLM encoder + contextual trainable adapter and head, source-linked 12-role predictions and conservative minutes, no public_eval training. Alternative clearly marked fallback available. Model confidence is not calibrated and minutes must be reviewed.
-- Human review: missing, unsupported, contradictory or superseded source routes to HUMAN_REVIEW; source-backed assertions remain explicitly unverified. Local scoped SQLite queue with immutable opaque source refs and pending/reviewed state. Optional PostgreSQL adapter sends strictly aggregate synthetic route/state counts only, disabled by default. No private text or user records are sent. Neon provisioning intentionally deferred; this core app does not depend on it.
+- Human review: missing, unsupported, contradictory or superseded source routes to HUMAN_REVIEW; source-backed assertions remain explicitly unverified. Local scoped SQLite queue with immutable opaque source refs and pending/reviewed state. Optional PostgreSQL adapter sends strictly aggregate synthetic route/state counts only, disabled by default. No private text or user records are sent. The original local app does not depend on Neon; the optional hosted split-service extension uses Neon with encrypted scoped runtime data.
 
 ## Optional Capacitor Android companion
 
-The assignment's primary app is **Streamlit on a CPU computer**, not native Python inference on Android. `mobile/` is an optional Capacitor/Vite launcher for the local workspace on a trusted private network. It validates local HTTP(S) addresses, opens the workspace, and stores no data. Build with `cd mobile && npm install && npm run build`. For a native build add the corresponding Capacitor platform and Android SDK, run `npx cap add android`, `npx cap sync android`, then build in Android Studio. The mobile shell is not a production deployment or APK. For LAN demo, bind Python to a trusted private LAN only; never expose the unauthenticated assessment app to the Internet.
+The assignment's primary app is **Streamlit on a CPU computer**, not native Python inference on Android. `mobile/` is an optional Capacitor/Vite launcher for the local workspace on a trusted private network. It validates local HTTP(S) addresses, opens the workspace, and stores no data. Build with `cd mobile && npm install && npm run build`. For a native build add the corresponding Capacitor platform and Android SDK, run `npx cap add android`, `npx cap sync android`, then build in Android Studio. This local-network launcher is the original assignment companion; the separate hosted Android APK and its production web-update behavior are linked above. For LAN demo, bind Python to a trusted private LAN only; never expose the unauthenticated assessment app to the Internet.
 
 ## Assignment deliverables and limitations
 
