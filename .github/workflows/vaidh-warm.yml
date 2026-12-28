@@ -26,3 +26,5 @@ jobs:
             if [ "$i" -lt 12 ]; then sleep 300; fi
           done
           echo "Temporary health-check window completed."
+
+# Start a bounded submission health-check run.
