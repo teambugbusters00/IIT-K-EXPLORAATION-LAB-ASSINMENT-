@@ -1,0 +1,6 @@
+{
+  "appId":"in.vaidh.assessment",
+  "appName":"VAIDH Local",
+  "webDir":"dist",
+  "server":{"androidScheme":"https"}
+}

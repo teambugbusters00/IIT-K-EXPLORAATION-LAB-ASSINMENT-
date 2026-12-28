@@ -1,0 +1,312 @@
+{
+  "coverage": {
+    "records": 244,
+    "words": 1000000,
+    "passages": 6452,
+    "sparse_records": 244,
+    "dense_records": 244,
+    "chunk_words": 230,
+    "stride_words": 155,
+    "dense_model": "LSA / TF-IDF TruncatedSVD (96 dimensions, corpus-fitted; not a pretrained transformer)"
+  },
+  "retrieval": {
+    "sparse": {
+      "recall_at_5": 0.95,
+      "mrr_at_5": 0.8833333333333332
+    },
+    "dense": {
+      "recall_at_5": 1.0,
+      "mrr_at_5": 0.7833333333333333
+    },
+    "hybrid": {
+      "recall_at_5": 0.95,
+      "mrr_at_5": 0.7833333333333333
+    }
+  },
+  "graph_aggregate": {
+    "off": {
+      "recall_at_5": 1.0,
+      "mrr_at_5": 0.8333333333333334
+    },
+    "on": {
+      "recall_at_5": 1.0,
+      "mrr_at_5": 0.8333333333333334
+    }
+  },
+  "reranker": {
+    "provisional": true,
+    "preferred": "word_only",
+    "audit": {
+      "pairs": 72,
+      "questions": 18,
+      "train_questions": 14,
+      "val_questions": 4,
+      "train_families": [
+        "family-1af65b5a2ce293cd",
+        "family-33e1f2303dc90777",
+        "family-373b4df3a16327d6",
+        "family-3d9288f151ca8788",
+        "family-4190836a91a18b26",
+        "family-447313ed3f5100bf",
+        "family-477ff05ee4f654cb",
+        "family-4e655fc38bcb1296",
+        "family-6e808f497e685df6",
+        "family-8af613e8043afb21",
+        "family-944b723c7f066c92",
+        "family-c571e9f6cbbf53eb",
+        "family-dacf4706b6cc6916",
+        "family-e48976dafd3838e8"
+      ],
+      "validation_families": [
+        "family-8222d07868ebbbaa",
+        "family-93fb8b66bfe033f8",
+        "family-c9eae3239a87094f",
+        "family-cbd21ae74d7a7188"
+      ],
+      "student_reviewed_rows": 0,
+      "reference_duplicate_filter": "Reject any shared normalized 12-token contiguous shingle; exclude all supplied non-train and public-reference source case families."
+    },
+    "metrics": {
+      "hybrid": {
+        "recall_at_5": 0.95,
+        "mrr_at_5": 0.7833333333333333
+      },
+      "word_only": {
+        "recall_at_5": 0.95,
+        "mrr_at_5": 0.9333333333333332
+      },
+      "word_char": {
+        "recall_at_5": 0.95,
+        "mrr_at_5": 0.9333333333333332
+      }
+    }
+  },
+  "ocr": [
+    {
+      "language": "en",
+      "method": "tesseract OCR, 300dpi",
+      "cer": 0.0,
+      "errors": 0,
+      "reference_characters": 318,
+      "limited": false
+    },
+    {
+      "language": "hi",
+      "method": "tesseract OCR, 300dpi",
+      "cer": 0.013029315960912053,
+      "errors": 4,
+      "reference_characters": 307,
+      "limited": false
+    }
+  ],
+  "claims": {
+    "claim_accuracy": 1.0,
+    "claim_count": 9,
+    "claim_correct": 9,
+    "false_acceptance_rate": 0.0,
+    "false_acceptance_count": 0,
+    "unsupported_count": 6,
+    "supported_expected": 3,
+    "supported_accepted": 3,
+    "needs_review_count": 0
+  },
+  "scenarios": {
+    "revision_changed": true,
+    "old_citation_opens": true,
+    "matter_b_has_two_private_assertions": true,
+    "scope_leak_absent": true
+  },
+  "meeting": {
+    "encoder": "sentence-transformers/all-MiniLM-L6-v2; frozen ONNX pretrained encoder",
+    "initial_macro_f1": 0.0743383248973072,
+    "trained_macro_f1": 0.7072893888847661,
+    "per_class": {
+      "OTHER": {
+        "precision": 0.46296296296296297,
+        "recall": 0.7352941176470589,
+        "f1": 0.5681818181818182,
+        "reference_count": 34
+      },
+      "FACT": {
+        "precision": 0.4878048780487805,
+        "recall": 0.4878048780487805,
+        "f1": 0.4878048780487805,
+        "reference_count": 41
+      },
+      "LEGAL_REFERENCE": {
+        "precision": 0.9375,
+        "recall": 0.9375,
+        "f1": 0.9375,
+        "reference_count": 16
+      },
+      "LEGAL_INTERPRETATION": {
+        "precision": 0.6470588235294118,
+        "recall": 0.8461538461538461,
+        "f1": 0.7333333333333333,
+        "reference_count": 13
+      },
+      "DOCUMENT_STATUS": {
+        "precision": 0.5384615384615384,
+        "recall": 0.4375,
+        "f1": 0.4827586206896552,
+        "reference_count": 16
+      },
+      "ACTION_ITEM": {
+        "precision": 0.7833333333333333,
+        "recall": 0.8103448275862069,
+        "f1": 0.7966101694915254,
+        "reference_count": 58
+      },
+      "DECISION": {
+        "precision": 0.5,
+        "recall": 0.35135135135135137,
+        "f1": 0.4126984126984127,
+        "reference_count": 37
+      },
+      "RECOMMENDATION": {
+        "precision": 0.7,
+        "recall": 0.6222222222222222,
+        "f1": 0.6588235294117647,
+        "reference_count": 45
+      },
+      "OPEN_QUESTION": {
+        "precision": 0.6666666666666666,
+        "recall": 0.5,
+        "f1": 0.5714285714285714,
+        "reference_count": 24
+      },
+      "RISK": {
+        "precision": 1.0,
+        "recall": 0.7857142857142857,
+        "f1": 0.88,
+        "reference_count": 14
+      },
+      "SCHEDULED_EVENT": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "reference_count": 16
+      },
+      "DEADLINE": {
+        "precision": 0.92,
+        "recall": 1.0,
+        "f1": 0.9583333333333334,
+        "reference_count": 23
+      }
+    },
+    "splits": {
+      "train": {
+        "meetings": 80,
+        "spans": 3893
+      },
+      "dev": {
+        "meetings": 10,
+        "spans": 316
+      },
+      "public_eval": {
+        "meetings": 10,
+        "spans": 337
+      }
+    },
+    "seconds": 269.521,
+    "selected_epoch": 32,
+    "selected_dev_macro_f1": 0.7131425933620679
+  },
+  "optimization": {
+    "comparison": "Full ranking sort vs exact partial selection; same RRF depth and query encoder; CPU; warm already-built index, no query-result cache",
+    "queries": 10,
+    "repeats_per_query": 2,
+    "mean_ms": {
+      "full_sort": 10.3780714499635,
+      "partial_selection": 10.175365749955745
+    },
+    "median_ms": {
+      "full_sort": 9.604374999980791,
+      "partial_selection": 9.506256499889787
+    },
+    "sampled_peak_process_rss_mib": {
+      "full_sort": 314.242,
+      "partial_selection": 314.242
+    },
+    "memory_method": "Sampled process RSS starting and after each search (not instantaneous allocation peak or isolated subprocess).",
+    "identical_rankings_and_scores": true
+  },
+  "pretrained_retrieval": {
+    "coverage": {
+      "records": 244,
+      "words": 1000000,
+      "passages": 6452,
+      "sparse_records": 244,
+      "dense_records": 244,
+      "chunk_words": 230,
+      "stride_words": 155,
+      "dense_model": "pretrained all-MiniLM-L6-v2 via quantized ONNX, 384D mean-pooled vectors; token limit 256 (long chunks truncated)"
+    },
+    "methods": {
+      "sparse": {
+        "recall_at_5": 0.95,
+        "mrr_at_5": 0.8833333333333332
+      },
+      "dense": {
+        "recall_at_5": 1.0,
+        "mrr_at_5": 0.8666666666666666
+      },
+      "hybrid": {
+        "recall_at_5": 1.0,
+        "mrr_at_5": 0.8083333333333332
+      }
+    },
+    "graph_aggregate": {
+      "off": {
+        "recall_at_5": 1.0,
+        "mrr_at_5": 0.5833333333333334
+      },
+      "on": {
+        "recall_at_5": 1.0,
+        "mrr_at_5": 0.5833333333333334
+      }
+    },
+    "optimization": {
+      "comparison": "Full ranking sort vs exact partial selection; same RRF depth and query encoder; CPU; warm already-built index, no query-result cache",
+      "queries": 10,
+      "repeats_per_query": 2,
+      "mean_ms": {
+        "full_sort": 15.620168749978802,
+        "partial_selection": 30.30393095002637
+      },
+      "median_ms": {
+        "full_sort": 13.942155499989894,
+        "partial_selection": 17.07543399993483
+      },
+      "sampled_peak_process_rss_mib": {
+        "full_sort": 768.648,
+        "partial_selection": 768.742
+      },
+      "memory_method": "Sampled process RSS starting and after each search (not instantaneous allocation peak or isolated subprocess).",
+      "identical_rankings_and_scores": true
+    },
+    "elapsed_s": 623.805
+  },
+  "frozen_reranker_minilm": {
+    "metrics": {
+      "hybrid": {
+        "recall_at_5": 1.0,
+        "mrr_at_5": 0.8083333333333332
+      },
+      "word_only": {
+        "recall_at_5": 1.0,
+        "mrr_at_5": 0.9333333333333332
+      },
+      "word_char": {
+        "recall_at_5": 1.0,
+        "mrr_at_5": 0.9333333333333332
+      }
+    },
+    "preferred": "word_only",
+    "provisional": true,
+    "frozen_checkpoint_sha256": {
+      "word_only": "adf6433465398f1dc9de986f14152d957659255197c60260810cbe81b07626bf",
+      "word_char": "c910ea2faa4e9cb5b5a8c33b9ed8facd02ecdb2d921459ceb9f6945b7e2ec9dd"
+    }
+  }
+}
