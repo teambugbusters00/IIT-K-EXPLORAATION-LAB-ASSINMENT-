@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+*.sqlite
+*.npy
+*.npz
+*.onnx
+tokenizer.json
+manifest.json
+bundle/
+cache/
+assets/
+.env*
+*.log
